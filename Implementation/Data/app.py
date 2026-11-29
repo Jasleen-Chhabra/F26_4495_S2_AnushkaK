@@ -9,7 +9,7 @@ import math
 # ============================================================
 
 st.set_page_config(
-    page_title="Inventory & Procurement Decision-Support System",
+    page_title="SupplySight",
     page_icon="📦",
     layout="wide"
 )
@@ -73,16 +73,10 @@ previous_year = current_year - 1
 
 def get_supplier_risk(on_time_rate, delayed_count):
 
-    if (
-        on_time_rate < 70
-        or delayed_count >= 5
-    ):
+    if on_time_rate < 70 or delayed_count >= 5:
         return "High Risk"
 
-    elif (
-        on_time_rate < 85
-        or delayed_count >= 2
-    ):
+    elif on_time_rate < 85 or delayed_count >= 2:
         return "Medium Risk"
 
     else:
@@ -123,10 +117,7 @@ def calculate_sku_projection(
         )
     ].copy()
 
-    if (
-        selected_sales.empty
-        or selected_inventory.empty
-    ):
+    if selected_sales.empty or selected_inventory.empty:
         return None
 
     monthly_sales = (
@@ -265,9 +256,11 @@ def calculate_sku_projection(
     ]
 
     if shortage_rows.empty:
+
         shortage_month = None
 
     else:
+
         shortage_month = (
             shortage_rows
             .iloc[0]["Month Date"]
@@ -351,17 +344,13 @@ def calculate_reorder(
 
 current_ytd_sales = sales[
     (
-        sales[
-            "month"
-        ].dt.year
+        sales["month"].dt.year
         ==
         current_year
     )
     &
     (
-        sales[
-            "month"
-        ].dt.month
+        sales["month"].dt.month
         <=
         current_month_number
     )
@@ -370,17 +359,13 @@ current_ytd_sales = sales[
 
 previous_ytd_sales = sales[
     (
-        sales[
-            "month"
-        ].dt.year
+        sales["month"].dt.year
         ==
         previous_year
     )
     &
     (
-        sales[
-            "month"
-        ].dt.month
+        sales["month"].dt.month
         <=
         current_month_number
     )
@@ -392,6 +377,7 @@ current_ytd_revenue = (
         "revenue"
     ].sum()
 )
+
 
 previous_ytd_revenue = (
     previous_ytd_sales[
@@ -596,34 +582,22 @@ for sku in products["sku"]:
     if (
         result is None
         or
-        result[
-            "shortage_month"
-        ] is None
+        result["shortage_month"] is None
     ):
         continue
 
     product_row = products[
-        products[
-            "sku"
-        ]
-        ==
-        sku
+        products["sku"] == sku
     ].iloc[0]
 
     reorder = calculate_reorder(
         product_row,
-        result[
-            "base_forecast"
-        ],
-        result[
-            "shortage_month"
-        ]
+        result["base_forecast"],
+        result["shortage_month"]
     )
 
     days_to_shortage = (
-        result[
-            "shortage_month"
-        ]
+        result["shortage_month"]
         -
         pd.Timestamp(
             latest_inventory_date
@@ -656,33 +630,28 @@ for sku in products["sku"]:
         {
             "SKU": sku,
             "Urgency": urgency,
-            "Current Stock": result[
-                "current_inventory"
-            ],
-            "Forecast / Month": round(
+            "Current Stock":
+                result["current_inventory"],
+            "Forecast / Month":
+                round(result["base_forecast"]),
+            "Incoming":
+                result["incoming_quantity"],
+            "Days to Shortage":
+                days_to_shortage,
+            "Projected Shortage":
                 result[
-                    "base_forecast"
-                ]
-            ),
-            "Incoming": result[
-                "incoming_quantity"
-            ],
-            "Days to Shortage": days_to_shortage,
-            "Projected Shortage": result[
-                "shortage_month"
-            ].strftime(
-                "%b %Y"
-            ),
-            "Lead Time (Days)": lead_time,
-            "Suggested Order Date": (
-                reorder[
-                    "order_date"
-                ].strftime(
-                    "%d %b %Y"
+                    "shortage_month"
+                ].strftime("%b %Y"),
+            "Lead Time (Days)":
+                lead_time,
+            "Suggested Order Date":
+                (
+                    reorder[
+                        "order_date"
+                    ].strftime("%d %b %Y")
+                    if reorder
+                    else "N/A"
                 )
-                if reorder
-                else "N/A"
-            )
         }
     )
 
@@ -793,9 +762,7 @@ for supplier in sorted(
         on_time_rate = (
             on_time_count
             /
-            len(
-                valid_received
-            )
+            len(valid_received)
         ) * 100
 
         avg_lead_time = (
@@ -813,42 +780,47 @@ for supplier in sorted(
         on_time_rate = 0
         avg_lead_time = 0
 
-    supplier_risk = get_supplier_risk(
-        on_time_rate,
-        delayed_count
+    supplier_risk = (
+        get_supplier_risk(
+            on_time_rate,
+            delayed_count
+        )
     )
 
     supplier_rows.append(
         {
             "Supplier": supplier,
-            "Total Orders": len(
-                supplier_orders
-            ),
-            "Open Orders": len(
-                open_orders
-            ),
-            "Delayed Open Orders": delayed_count,
-            "On-Time %": round(
-                on_time_rate,
-                1
-            ),
-            "Avg Actual Lead Time": (
+            "Total Orders":
+                len(supplier_orders),
+            "Open Orders":
+                len(open_orders),
+            "Delayed Open Orders":
+                delayed_count,
+            "On-Time %":
                 round(
-                    avg_lead_time,
+                    on_time_rate,
                     1
-                )
-                if pd.notna(
-                    avg_lead_time
-                )
-                else 0
-            ),
-            "Open PO Value": round(
-                open_orders[
-                    "total_cost"
-                ].sum(),
-                2
-            ),
-            "Supplier Risk": supplier_risk
+                ),
+            "Avg Actual Lead Time":
+                (
+                    round(
+                        avg_lead_time,
+                        1
+                    )
+                    if pd.notna(
+                        avg_lead_time
+                    )
+                    else 0
+                ),
+            "Open PO Value":
+                round(
+                    open_orders[
+                        "total_cost"
+                    ].sum(),
+                    2
+                ),
+            "Supplier Risk":
+                supplier_risk
         }
     )
 
@@ -869,28 +841,17 @@ for sku in products["sku"]:
 
     sku_sales = (
         sales[
-            sales[
-                "sku"
-            ]
-            ==
-            sku
+            sales["sku"] == sku
         ]
         .groupby(
             "month",
             as_index=False
-        )[
-            "units_sold"
-        ]
+        )["units_sold"]
         .sum()
-        .sort_values(
-            "month"
-        )
+        .sort_values("month")
     )
 
-    if len(
-        sku_sales
-    ) < 7:
-
+    if len(sku_sales) < 7:
         continue
 
     sku_sales[
@@ -986,23 +947,24 @@ for sku in products["sku"]:
 
         forecast_rows.append(
             {
-                "SKU": sku,
-                "Month": row["month"],
-                "Actual": row["units_sold"],
-                "Forecast 3M": row["Forecast 3M"],
-                "Forecast 6M": row["Forecast 6M"],
-                "3M Absolute Error": row[
-                    "3M Absolute Error"
-                ],
-                "6M Absolute Error": row[
-                    "6M Absolute Error"
-                ],
-                "3M APE": row[
-                    "3M APE"
-                ],
-                "6M APE": row[
-                    "6M APE"
-                ]
+                "SKU":
+                    sku,
+                "Month":
+                    row["month"],
+                "Actual":
+                    row["units_sold"],
+                "Forecast 3M":
+                    row["Forecast 3M"],
+                "Forecast 6M":
+                    row["Forecast 6M"],
+                "3M Absolute Error":
+                    row["3M Absolute Error"],
+                "6M Absolute Error":
+                    row["6M Absolute Error"],
+                "3M APE":
+                    row["3M APE"],
+                "6M APE":
+                    row["6M APE"]
             }
         )
 
@@ -1061,12 +1023,16 @@ else:
 # ============================================================
 
 st.sidebar.title(
-    "Navigation"
+    "SupplySight"
+)
+
+st.sidebar.caption(
+    "Inventory & Procurement Decision Support"
 )
 
 
 page = st.sidebar.radio(
-    "Go to",
+    "Navigation",
     [
         "Overview",
         "Sales & Financials",
@@ -1079,18 +1045,11 @@ page = st.sidebar.radio(
 )
 
 
-st.sidebar.markdown(
-    "---"
-)
+st.sidebar.markdown("---")
 
 
 st.sidebar.write(
     "CSIS 4495 Applied Research Project"
-)
-
-
-st.sidebar.caption(
-    "Inventory & Procurement Decision-Support System"
 )
 
 
@@ -1125,8 +1084,13 @@ if page == "Overview":
     )
 
     st.info(
-        "Academic project note: this application "
-        "uses synthetic data for testing."
+        "SupplySight brings sales, inventory, "
+        "purchase orders and supplier information "
+        "together to support better purchasing decisions."
+    )
+
+    st.caption(
+        "Academic project using synthetic data for testing."
     )
 
     c1, c2, c3, c4 = st.columns(4)
@@ -1157,9 +1121,7 @@ if page == "Overview":
 
         st.metric(
             "Products Needing Attention",
-            len(
-                risk_df
-            )
+            len(risk_df)
         )
 
     st.subheader(
@@ -1182,9 +1144,7 @@ if page == "Overview":
     ] = (
         trend[
             "month"
-        ].dt.year.astype(
-            str
-        )
+        ].dt.year.astype(str)
     )
 
     trend[
@@ -1192,9 +1152,7 @@ if page == "Overview":
     ] = (
         trend[
             "month"
-        ].dt.strftime(
-            "%b"
-        )
+        ].dt.strftime("%b")
     )
 
     trend = (
@@ -1205,9 +1163,7 @@ if page == "Overview":
                 "Month"
             ],
             as_index=False
-        )[
-            "revenue"
-        ]
+        )["revenue"]
         .sum()
     )
 
@@ -1279,9 +1235,9 @@ elif page == "Sales & Financials":
         )
 
     st.info(
-        "Gross profit is an estimate based "
-        "on revenue minus product unit cost. "
-        "Operating expenses are not included."
+        "Gross profit is an estimate based on revenue "
+        "minus product unit cost. Operating expenses "
+        "are not included."
     )
 
     st.subheader(
@@ -1438,27 +1394,21 @@ elif page == "Forecast Evaluation":
     )
 
     st.write(
-        "This section compares the current three-month "
-        "moving-average forecast with a six-month "
+        "This section compares the current 3-month "
+        "moving-average forecast with a 6-month "
         "moving-average method."
     )
 
-    st.caption(
-        "The comparison uses the most recent six "
-        "available evaluation periods for each SKU."
-    )
-
     st.info(
-        "This comparison checks whether the 3-month or 6-month "
-        "moving average gives a lower forecast error. "
-        "Lower MAE and MAPE values indicate better forecast accuracy."
+        "Lower MAE and MAPE values indicate "
+        "better forecast accuracy."
     )
 
     st.caption(
-        "The 3-month moving average is the baseline forecasting method "
-        "used in this project. The 6-month moving average is included "
-        "for comparison to evaluate whether a longer sales history "
-        "improves forecast accuracy."
+        "The 3-month moving average is the baseline "
+        "forecasting method used in SupplySight. "
+        "The 6-month moving average is included "
+        "for evaluation and comparison."
     )
 
     if forecast_evaluation_df.empty:
@@ -1531,13 +1481,11 @@ elif page == "Forecast Evaluation":
             )
 
         st.success(
-            f"Based on overall MAPE, the better-performing "
-            f"method in this evaluation is: {overall_best}."
+            "Based on the overall MAPE, "
+            f"{overall_best} performed better."
         )
 
-        st.markdown(
-            "---"
-        )
+        st.markdown("---")
 
         selected_eval_sku = (
             st.selectbox(
@@ -1566,9 +1514,7 @@ elif page == "Forecast Evaluation":
         ] = (
             sku_eval[
                 "Month"
-            ].dt.strftime(
-                "%b %Y"
-            )
+            ].dt.strftime("%b %Y")
         )
 
         sku_3m_mae = (
@@ -1614,28 +1560,28 @@ elif page == "Forecast Evaluation":
         with c1:
 
             st.metric(
-                "3-Month Forecast MAE",
+                "3M MAE",
                 f"{sku_3m_mae:.1f}"
             )
 
         with c2:
 
             st.metric(
-                "6-Month Forecast MAE",
+                "6M MAE",
                 f"{sku_6m_mae:.1f}"
             )
 
         with c3:
 
             st.metric(
-                "3-Month Forecast MAPE",
+                "3M MAPE",
                 f"{sku_3m_mape:.1f}%"
             )
 
         with c4:
 
             st.metric(
-                "6-Month Forecast MAPE",
+                "6M MAPE",
                 f"{sku_6m_mape:.1f}%"
             )
 
@@ -1658,8 +1604,8 @@ elif page == "Forecast Evaluation":
             )
 
         st.info(
-            f"For {selected_eval_sku}, the better-performing "
-            f"method is: {sku_best}."
+            f"For {selected_eval_sku}, "
+            f"{sku_best} performed better."
         )
 
         comparison_chart_data = (
@@ -1685,8 +1631,8 @@ elif page == "Forecast Evaluation":
             color="Series",
             markers=True,
             title=(
-                "Actual Sales vs 3-Month "
-                "and 6-Month Forecast"
+                "Actual Sales vs "
+                "Forecast Methods"
             )
         )
 
@@ -1711,31 +1657,8 @@ elif page == "Forecast Evaluation":
             .copy()
         )
 
-        numeric_columns = [
-            "Forecast 3M",
-            "Forecast 6M",
-            "3M Absolute Error",
-            "6M Absolute Error",
-            "3M APE",
-            "6M APE"
-        ]
-
-        for column in numeric_columns:
-
-            display_eval[
-                column
-            ] = (
-                pd.to_numeric(
-                    display_eval[
-                        column
-                    ],
-                    errors="coerce"
-                )
-                .round(1)
-            )
-
         st.dataframe(
-            display_eval,
+            display_eval.round(1),
             use_container_width=True,
             hide_index=True
         )
@@ -1750,27 +1673,6 @@ elif page == "Forecast Evaluation":
                 "_forecast_comparison.csv"
             ),
             mime="text/csv"
-        )
-
-        st.subheader(
-            "Evaluation Notes"
-        )
-
-        st.write(
-            "The three-month moving average remains the "
-            "current baseline forecasting method."
-        )
-
-        st.write(
-            "The six-month moving average is being used as "
-            "a comparison method to check whether using a "
-            "longer sales history improves forecast accuracy."
-        )
-
-        st.write(
-            "MAE measures the average size of the forecast error "
-            "in units, while MAPE shows the average error as a percentage. "
-            "Lower values indicate better forecast accuracy."
         )
 
 
@@ -1813,18 +1715,14 @@ elif page == "SKU Analysis":
 
         st.metric(
             "Category",
-            product[
-                "category"
-            ]
+            product["category"]
         )
 
     with c2:
 
         st.metric(
             "Supplier",
-            product[
-                "supplier_id"
-            ]
+            product["supplier_id"]
         )
 
     with c3:
@@ -1839,47 +1737,63 @@ elif page == "SKU Analysis":
         st.metric(
             "Pack Size",
             int(
-                product[
-                    "pack_size"
-                ]
+                product["pack_size"]
             )
         )
 
     if result is None:
 
         st.warning(
-            "Projection could not be calculated "
-            "for this SKU."
+            "Projection could not be "
+            "calculated for this SKU."
         )
 
     else:
 
-        st.metric(
-            "Current Inventory",
-            f"{result['current_inventory']:,} units"
-        )
+        c1, c2, c3 = st.columns(3)
 
-        st.metric(
-            "3-Month Moving Average",
-            f"{result['base_forecast']:.0f} units/month"
+        with c1:
+
+            st.metric(
+                "Current Inventory",
+                f"{result['current_inventory']:,} units"
+            )
+
+        with c2:
+
+            st.metric(
+                "Forecast / Month",
+                f"{result['base_forecast']:.0f} units"
+            )
+
+        with c3:
+
+            st.metric(
+                "Incoming PO Quantity",
+                f"{result['incoming_quantity']:,} units"
+            )
+
+        st.subheader(
+            "12-Month Inventory Projection"
         )
 
         st.dataframe(
-            result[
-                "projection"
-            ],
+            result["projection"],
             use_container_width=True,
             hide_index=True
         )
 
         chart = px.line(
-            result[
-                "projection"
-            ],
+            result["projection"],
             x="Month",
             y="Closing Inventory",
             markers=True,
-            title="Projected Inventory"
+            title="Projected Closing Inventory"
+        )
+
+        chart.add_hline(
+            y=0,
+            line_dash="dash"
         )
 
         st.plotly_chart(
@@ -1889,45 +1803,35 @@ elif page == "SKU Analysis":
 
         reorder = calculate_reorder(
             product,
-            result[
-                "base_forecast"
-            ],
-            result[
-                "shortage_month"
-            ]
+            result["base_forecast"],
+            result["shortage_month"]
         )
-
-        # ====================================================
-        # IMPROVED SHORTAGE & REORDER GUIDANCE
-        # ====================================================
 
         if reorder:
 
-            shortage_month_text = result[
-                "shortage_month"
-            ].strftime(
-                "%b %Y"
+            shortage_text = (
+                result[
+                    "shortage_month"
+                ].strftime("%b %Y")
             )
 
-            order_date_text = reorder[
-                "order_date"
-            ].strftime(
-                "%d %b %Y"
+            order_date_text = (
+                reorder[
+                    "order_date"
+                ].strftime("%d %b %Y")
             )
-
-            order_quantity = reorder[
-                "order_quantity"
-            ]
 
             st.warning(
-                f"⚠️ Projected shortage: "
-                f"{shortage_month_text}"
+                "⚠️ Projected shortage: "
+                f"{shortage_text}"
             )
 
             st.info(
-                f"Based on the current 3-month demand forecast and "
-                f"{int(product['lead_time_days'])}-day supplier lead time, "
-                f"the suggested order date is {order_date_text}."
+                "Based on the current 3-month "
+                "forecast and the supplier's "
+                f"{int(product['lead_time_days'])}-day "
+                "lead time, the recommended "
+                f"order date is {order_date_text}."
             )
 
             c1, c2 = st.columns(2)
@@ -1943,25 +1847,27 @@ elif page == "SKU Analysis":
 
                 st.metric(
                     "Suggested Order Quantity",
-                    f"{order_quantity:,} units"
+                    f"{reorder['order_quantity']:,} units"
                 )
 
             st.caption(
-                "The suggested quantity is based on approximately "
-                "three months of forecast demand and is rounded up "
+                "The suggested quantity represents "
+                "approximately three months of "
+                "forecast demand and is rounded "
                 "to the product pack size."
             )
 
         else:
 
             st.success(
-                "✅ No shortage is projected within the current "
-                "12-month planning period."
+                "✅ No shortage is projected "
+                "during the next 12 months."
             )
 
             st.caption(
-                "Based on current inventory, incoming purchase orders "
-                "and forecast demand, an immediate reorder is not required."
+                "Based on current stock, incoming "
+                "purchase orders and forecast demand, "
+                "an immediate reorder is not required."
             )
 
 
@@ -1973,6 +1879,12 @@ elif page == "Scenario Planner":
 
     st.title(
         "What-If Scenario Planner"
+    )
+
+    st.write(
+        "Test how changes in demand or shipment "
+        "delays could affect future inventory "
+        "and purchasing decisions."
     )
 
     selected_sku = (
@@ -2009,8 +1921,7 @@ elif page == "Scenario Planner":
                     30
                 ],
                 format_func=
-                    lambda x:
-                    f"{x}%"
+                lambda x: f"{x}%"
             )
         )
 
@@ -2026,8 +1937,7 @@ elif page == "Scenario Planner":
                     45
                 ],
                 format_func=
-                    lambda x:
-                    f"{x} days"
+                lambda x: f"{x} days"
             )
         )
 
@@ -2041,59 +1951,41 @@ elif page == "Scenario Planner":
         shipment_delay
     )
 
-    if (
-        base is None
-        or scenario is None
-    ):
+    if base is None or scenario is None:
 
         st.warning(
-            "Scenario results could not be calculated."
+            "Scenario results could not "
+            "be calculated."
         )
 
     else:
 
         base_reorder = calculate_reorder(
             product,
-            base[
-                "base_forecast"
-            ],
-            base[
-                "shortage_month"
-            ]
+            base["base_forecast"],
+            base["shortage_month"]
         )
 
         scenario_reorder = calculate_reorder(
             product,
-            scenario[
-                "adjusted_forecast"
-            ],
-            scenario[
-                "shortage_month"
-            ]
+            scenario["adjusted_forecast"],
+            scenario["shortage_month"]
         )
 
         comparison = pd.DataFrame(
             {
                 "Month":
-                    base[
-                        "projection"
-                    ][
-                        "Month"
-                    ],
+                    base["projection"]["Month"],
 
                 "Normal Projection":
                     base[
                         "projection"
-                    ][
-                        "Closing Inventory"
-                    ],
+                    ]["Closing Inventory"],
 
                 "Scenario Projection":
                     scenario[
                         "projection"
-                    ][
-                        "Closing Inventory"
-                    ]
+                    ]["Closing Inventory"]
             }
         )
 
@@ -2112,13 +2004,135 @@ elif page == "Scenario Planner":
             y="Closing Inventory",
             color="Projection",
             markers=True,
-            title="Normal vs Scenario Inventory Projection"
+            title=(
+                "Normal vs Scenario "
+                "Inventory Projection"
+            )
+        )
+
+        chart.add_hline(
+            y=0,
+            line_dash="dash"
         )
 
         st.plotly_chart(
             chart,
             use_container_width=True
         )
+
+
+        # ====================================================
+        # SCENARIO IMPACT SUMMARY
+        # ====================================================
+
+        st.subheader(
+            "Scenario Impact"
+        )
+
+        base_shortage = (
+            base["shortage_month"]
+        )
+
+        scenario_shortage = (
+            scenario["shortage_month"]
+        )
+
+
+        if (
+            base_shortage is None
+            and
+            scenario_shortage is None
+        ):
+
+            st.success(
+                "The selected scenario does not "
+                "create a projected shortage within "
+                "the 12-month planning period."
+            )
+
+
+        elif (
+            base_shortage is None
+            and
+            scenario_shortage is not None
+        ):
+
+            st.error(
+                "⚠️ The normal plan does not show "
+                "a shortage, but this scenario creates "
+                "a projected shortage in "
+                f"{scenario_shortage.strftime('%b %Y')}."
+            )
+
+
+        elif (
+            base_shortage is not None
+            and
+            scenario_shortage is None
+        ):
+
+            st.success(
+                "The normal plan shows a shortage, "
+                "but the selected scenario does not "
+                "show a shortage within the current "
+                "planning period."
+            )
+
+
+        elif (
+            scenario_shortage
+            <
+            base_shortage
+        ):
+
+            months_earlier = (
+                (
+                    base_shortage.year
+                    -
+                    scenario_shortage.year
+                ) * 12
+                +
+                (
+                    base_shortage.month
+                    -
+                    scenario_shortage.month
+                )
+            )
+
+            st.error(
+                "⚠️ This scenario increases inventory risk. "
+                f"The projected shortage moves from "
+                f"{base_shortage.strftime('%b %Y')} to "
+                f"{scenario_shortage.strftime('%b %Y')}, "
+                f"approximately {months_earlier} month(s) earlier."
+            )
+
+
+        elif (
+            scenario_shortage
+            ==
+            base_shortage
+        ):
+
+            st.info(
+                "The selected scenario does not change "
+                "the projected shortage month, but it "
+                "may still reduce available inventory."
+            )
+
+
+        else:
+
+            st.success(
+                "The selected scenario does not make "
+                "the shortage occur earlier than the "
+                "normal plan."
+            )
+
+
+        # ====================================================
+        # COMPARISON TABLE
+        # ====================================================
 
         summary = pd.DataFrame(
             {
@@ -2135,14 +2149,10 @@ elif page == "Scenario Planner":
                     f"{base['base_forecast']:.0f} units",
 
                     (
-                        base[
-                            "shortage_month"
-                        ].strftime(
+                        base_shortage.strftime(
                             "%b %Y"
                         )
-                        if base[
-                            "shortage_month"
-                        ] is not None
+                        if base_shortage is not None
                         else "No shortage"
                     ),
 
@@ -2168,14 +2178,10 @@ elif page == "Scenario Planner":
                     f"{scenario['adjusted_forecast']:.0f} units",
 
                     (
-                        scenario[
-                            "shortage_month"
-                        ].strftime(
+                        scenario_shortage.strftime(
                             "%b %Y"
                         )
-                        if scenario[
-                            "shortage_month"
-                        ] is not None
+                        if scenario_shortage is not None
                         else "No shortage"
                     ),
 
@@ -2198,8 +2204,19 @@ elif page == "Scenario Planner":
             }
         )
 
+        st.subheader(
+            "Normal Plan vs Scenario"
+        )
+
         st.dataframe(
             summary,
             use_container_width=True,
             hide_index=True
+        )
+
+        st.caption(
+            "Scenario results are intended to support "
+            "planning decisions and show how changes "
+            "in demand or delivery timing may affect "
+            "future inventory."
         )
